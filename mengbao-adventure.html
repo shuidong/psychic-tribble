@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>萌宝闯关大冒险</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; overflow: hidden; height: 100vh; background: #FFF8E1; }
+#app { height: 100vh; overflow: hidden; position: relative; }
+
+/* 通用按钮 */
+.btn { display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; font-weight: bold; transition: transform 0.15s; -webkit-tap-highlight-color: transparent; }
+.btn:active { transform: scale(0.95); }
+.btn-primary { height: 64px; padding: 0 40px; background: linear-gradient(135deg, #FF9800, #F57C00); color: #fff; font-size: 20px; border-radius: 32px; box-shadow: 0 4px 12px rgba(255,152,0,0.4); }
+.btn-secondary { height: 50px; padding: 0 30px; background: #fff; color: #FF9800; font-size: 16px; border-radius: 25px; border: 2px solid #FF9800; }
+.btn-blue { background: linear-gradient(135deg, #2196F3, #1976D2); box-shadow: 0 4px 12px rgba(33,150,243,0.4); }
+.btn-green { background: linear-gradient(135deg, #4CAF50, #388E3C); box-shadow: 0 4px 12px rgba(76,175,80,0.4); }
+.btn-gold { background: linear-gradient(135deg, #FFD700, #FFA500); box-shadow: 0 4px 12px rgba(255,215,0,0.4); }
+.btn-icon { width: 56px; height: 56px; border-radius: 28px; font-size: 24px; }
+.btn-small { height: 44px; padding: 0 20px; font-size: 14px; border-radius: 22px; }
+
+/* 页面头部 */
+.header { display: flex; align-items: center; padding: 12px 16px; color: #fff; position: relative; z-index: 10; }
+.header-orange { background: linear-gradient(135deg, #FF9800, #F57C00); }
+.header-blue { background: linear-gradient(135deg, #2196F3, #1976D2); }
+.header h2 { flex: 1; text-align: center; font-size: 18px; }
+.header .back { width: 40px; height: 40px; background: rgba(255,255,255,0.3); border: none; border-radius: 50%; color: #fff; font-size: 20px; cursor: pointer; }
+.header .badge { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); background: #fff; color: #FF9800; padding: 4px 12px; border-radius: 12px; font-size: 14px; font-weight: bold; }
+
+/* 弹窗 */
+.overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 100; animation: fadeIn 0.3s; }
+.popup { width: 85%; max-width: 360px; background: #fff; border-radius: 20px; padding: 24px; text-align: center; animation: scaleIn 0.3s; }
+.popup h3 { font-size: 22px; color: #FF9800; margin-bottom: 16px; }
+.popup .icon { font-size: 64px; margin: 16px 0; animation: bounce 1s infinite; }
+.popup p { font-size: 16px; color: #666; margin-bottom: 20px; line-height: 1.6; }
+.popup .btn { width: 100%; }
+
+/* 加载页 */
+.loading { height: 100vh; background: linear-gradient(180deg, #87CEEB, #FFF8E1); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.loading .logo { font-size: 80px; margin-bottom: 20px; animation: bounce 2s infinite; }
+.loading h1 { font-size: 28px; color: #FF9800; margin-bottom: 8px; }
+.loading p { font-size: 16px; color: #666; margin-bottom: 30px; }
+.loading .bar { width: 200px; height: 12px; background: #E0E0E0; border-radius: 6px; overflow: hidden; }
+.loading .bar-fill { height: 100%; background: linear-gradient(90deg, #FF9800, #FF5722); border-radius: 6px; transition: width 0.3s; }
+
+/* 欢迎页 */
+.welcome { height: 100vh; background: linear-gradient(180deg, #87CEEB 0%, #B3E5FC 50%, #FFF8E1 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.welcome .clouds { position: absolute; top: 0; left: 0; right: 0; height: 200px; }
+.welcome .cloud { position: absolute; font-size: 40px; opacity: 0.8; animation: float 8s infinite; }
+.welcome .cloud:nth-child(1) { top: 30px; left: 10%; animation-delay: 0s; }
+.welcome .cloud:nth-child(2) { top: 60px; right: 15%; animation-delay: 2s; }
+.welcome .cloud:nth-child(3) { top: 100px; left: 30%; animation-delay: 4s; }
+.welcome .title { text-align: center; margin-bottom: 30px; z-index: 1; }
+.welcome .title h1 { font-size: 32px; color: #FF9800; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); margin-bottom: 8px; }
+.welcome .title p { font-size: 16px; color: #666; }
+.welcome .characters { display: flex; gap: 30px; margin-bottom: 40px; z-index: 1; }
+.welcome .characters .char { font-size: 80px; animation: wave 2s infinite; }
+.welcome .characters .char:nth-child(2) { animation-delay: 0.5s; }
+.welcome .tips { font-size: 12px; color: #999; margin-top: 20px; z-index: 1; }
+
+/* 角色选择 */
+.character-select { height: 100vh; background: linear-gradient(180deg, #E1F5FE, #FFF8E1); display: flex; flex-direction: column; }
+.character-select .content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+.character-select h2 { font-size: 24px; color: #333; margin-bottom: 30px; text-align: center; }
+.character-select .cards { display: flex; gap: 16px; margin-bottom: 30px; }
+.character-select .card { width: 140px; padding: 20px; background: #fff; border-radius: 16px; text-align: center; cursor: pointer; transition: all 0.3s; border: 3px solid transparent; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.character-select .card.selected { border-color: #FF9800; transform: scale(1.05); box-shadow: 0 6px 20px rgba(255,152,0,0.3); }
+.character-select .card .emoji { font-size: 64px; margin-bottom: 12px; }
+.character-select .card .name { font-size: 16px; color: #333; font-weight: bold; }
+.character-select .confirm { margin-top: 20px; }
+
+/* 闯关地图 */
+.map-page { height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #87CEEB, #90EE90 30%, #90EE90 70%, #8B4513 70%, #D2691E); }
+.map-page .header { background: rgba(0,0,0,0.2); }
+.map-page .scroll-area { flex: 1; overflow-x: auto; overflow-y: hidden; padding: 20px; -webkit-overflow-scrolling: touch; }
+.map-page .path { display: flex; align-items: center; min-width: max-content; padding: 20px 0; }
+.map-page .level { display: flex; flex-direction: column; align-items: center; margin: 0 12px; cursor: pointer; transition: transform 0.3s; position: relative; }
+.map-page .level:active { transform: scale(0.95); }
+.map-page .level.locked { opacity: 0.5; cursor: default; }
+.map-page .level.current { transform: scale(1.1); }
+.map-page .level.current .dot { animation: pulse 1.5s infinite; box-shadow: 0 0 20px rgba(255,152,0,0.6); }
+.map-page .level .dot { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; margin-bottom: 8px; transition: all 0.3s; }
+.map-page .level .dot.orange { background: linear-gradient(135deg, #FF9800, #F57C00); }
+.map-page .level .dot.blue { background: linear-gradient(135deg, #2196F3, #1976D2); }
+.map-page .level .dot.gray { background: #BDBDBD; }
+.map-page .level .dot.completed { background: linear-gradient(135deg, #4CAF50, #388E3C); }
+.map-page .level .name { font-size: 12px; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); text-align: center; max-width: 70px; }
+.map-page .level .star { position: absolute; top: -5px; right: -5px; font-size: 20px; }
+.map-page .level .arrow { position: absolute; bottom: -25px; font-size: 20px; animation: bounce 1s infinite; }
+.map-page .connector { width: 30px; height: 4px; background: #fff; opacity: 0.5; margin: 0 -6px; margin-bottom: 30px; }
+.map-page .footer { display: flex; justify-content: space-around; padding: 16px; background: rgba(0,0,0,0.3); }
+.map-page .footer .btn { font-size: 14px; height: 44px; padding: 0 16px; }
+
+/* 拍照打卡页 */
+.photo-page { height: 100vh; display: flex; flex-direction: column; background: #FFF8E1; }
+.photo-page .content { flex: 1; padding: 20px; display: flex; flex-direction: column; }
+.photo-page .task-info { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.photo-page .task-info .emoji { font-size: 48px; margin-bottom: 12px; }
+.photo-page .task-info h3 { font-size: 20px; color: #333; margin-bottom: 8px; }
+.photo-page .task-info p { font-size: 15px; color: #666; line-height: 1.6; }
+.photo-page .photo-area { flex: 1; background: #fff; border-radius: 16px; border: 3px dashed #FFB74D; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; overflow: hidden; min-height: 200px; }
+.photo-page .photo-area .placeholder { text-align: center; color: #999; }
+.photo-page .photo-area .placeholder .icon { font-size: 48px; margin-bottom: 12px; }
+.photo-page .photo-area img { width: 100%; height: 100%; object-fit: cover; }
+.photo-page .actions { display: flex; gap: 12px; }
+.photo-page .actions .btn { flex: 1; }
+
+/* 识字页 */
+.char-page { height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #E3F2FD, #FFF8E1); }
+.char-page .content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+.char-page .pinyin { font-size: 24px; color: #999; margin-bottom: 8px; }
+.char-page .char { font-size: 120px; font-weight: bold; color: #333; background: #fff; width: 180px; height: 180px; display: flex; align-items: center; justify-content: center; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); margin-bottom: 16px; border: 4px solid #E3F2FD; }
+.char-page .words { font-size: 16px; color: #666; margin-bottom: 30px; }
+.char-page .btns { display: flex; gap: 16px; }
+.char-page .mic-area { position: relative; }
+.char-page .waves { position: absolute; width: 80px; height: 80px; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.char-page .waves span { position: absolute; width: 100%; height: 100%; border: 2px solid #2196F3; border-radius: 50%; animation: waveAnim 1.5s infinite; opacity: 0; }
+.char-page .waves span:nth-child(2) { animation-delay: 0.5s; }
+.char-page .waves span:nth-child(3) { animation-delay: 1s; }
+.char-page .result { margin-top: 20px; font-size: 18px; font-weight: bold; min-height: 30px; }
+.char-page .result.success { color: #4CAF50; }
+.char-page .result.fail { color: #FF9800; }
+.char-page .progress { padding: 16px; text-align: center; font-size: 14px; color: #666; }
+
+/* 古诗页 */
+.poem-page { height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #F3E5F5, #FFF8E1); }
+.poem-page .content { flex: 1; padding: 20px; display: flex; flex-direction: column; }
+.poem-page .poem-title { text-align: center; margin-bottom: 20px; }
+.poem-page .poem-title h3 { font-size: 24px; color: #333; }
+.poem-page .poem-title p { font-size: 14px; color: #666; margin-top: 4px; }
+.poem-page .lines { flex: 1; display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+.poem-page .line { padding: 12px 16px; background: #fff; border-radius: 12px; text-align: center; transition: all 0.3s; border: 2px solid transparent; }
+.poem-page .line.current { border-color: #FF9800; background: #FFF3E0; }
+.poem-page .line.completed { border-color: #4CAF50; background: #E8F5E9; }
+.poem-page .line .py { font-size: 14px; color: #999; margin-bottom: 4px; }
+.poem-page .line .txt { font-size: 20px; color: #333; font-weight: bold; }
+.poem-page .line .check { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+.poem-page .btns { display: flex; gap: 12px; }
+.poem-page .btns .btn { flex: 1; }
+.poem-page .mic-area { position: relative; display: inline-flex; }
+.poem-page .waves { position: absolute; width: 56px; height: 56px; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+
+/* 背包页 */
+.backpack-page { height: 100vh; display: flex; flex-direction: column; background: #FFF8E1; }
+.backpack-page .content { flex: 1; padding: 20px; }
+.backpack-page .items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+.backpack-page .item { background: #fff; border-radius: 16px; padding: 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.backpack-page .item .emoji { font-size: 48px; margin-bottom: 8px; }
+.backpack-page .item .count { font-size: 24px; font-weight: bold; color: #FF9800; }
+.backpack-page .item .name { font-size: 14px; color: #666; margin-top: 4px; }
+.backpack-page .info { background: #fff; border-radius: 16px; padding: 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.backpack-page .info .total { font-size: 18px; color: #333; margin-bottom: 12px; }
+.backpack-page .info .progress { height: 20px; background: #E0E0E0; border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+.backpack-page .info .progress-fill { height: 100%; background: linear-gradient(90deg, #FF9800, #FF5722); border-radius: 10px; transition: width 0.5s; }
+.backpack-page .info .tip { font-size: 14px; color: #666; }
+
+/* 兑换卡页 */
+.exchange-page { height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #FFD700, #FFA500, #FF8C00); }
+.exchange-page .content { flex: 1; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.exchange-page .card { width: 100%; max-width: 340px; background: #fff; border-radius: 20px; padding: 24px; box-shadow: 0 8px 30px rgba(0,0,0,0.2); border: 3px solid #FFD700; }
+.exchange-page .card-header { text-align: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px dashed #FFD700; }
+.exchange-page .card-header h3 { font-size: 22px; color: #FF9800; }
+.exchange-page .card-header p { font-size: 14px; color: #666; margin-top: 4px; }
+.exchange-page .card-body { text-align: center; margin-bottom: 20px; }
+.exchange-page .card-body .character { font-size: 64px; margin-bottom: 12px; }
+.exchange-page .card-body .stats { display: flex; justify-content: space-around; margin-bottom: 16px; }
+.exchange-page .card-body .stat { text-align: center; }
+.exchange-page .card-body .stat .num { font-size: 28px; font-weight: bold; color: #FF9800; }
+.exchange-page .card-body .stat .label { font-size: 12px; color: #666; }
+.exchange-page .card-body .reward { background: #FFF3E0; border-radius: 12px; padding: 12px; }
+.exchange-page .card-body .reward .title { font-size: 14px; color: #666; margin-bottom: 8px; }
+.exchange-page .card-body .reward .gift { font-size: 18px; color: #FF9800; font-weight: bold; }
+.exchange-page .card-footer { text-align: center; padding-top: 16px; border-top: 2px dashed #FFD700; }
+.exchange-page .card-footer p { font-size: 14px; color: #666; }
+.exchange-page .card-footer .stamp { display: inline-block; margin-top: 8px; padding: 4px 16px; background: #4CAF50; color: #fff; border-radius: 8px; font-size: 14px; }
+.exchange-page .actions { margin-top: 24px; display: flex; gap: 12px; width: 100%; max-width: 340px; }
+.exchange-page .actions .btn { flex: 1; }
+.exchange-page .parent-tip { margin-top: 20px; padding: 16px; background: rgba(255,255,255,0.2); border-radius: 12px; width: 100%; max-width: 340px; }
+.exchange-page .parent-tip p { font-size: 13px; color: #fff; text-align: center; line-height: 1.6; }
+
+/* 家长中心 */
+.parent-page { height: 100vh; display: flex; flex-direction: column; background: #F5F5F5; }
+.parent-page .content { flex: 1; padding: 20px; overflow-y: auto; }
+.parent-page .section { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+.parent-page .section h3 { font-size: 18px; color: #333; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+.parent-page .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.parent-page .stat { text-align: center; padding: 12px; background: #FFF8E1; border-radius: 12px; }
+.parent-page .stat .num { font-size: 24px; font-weight: bold; color: #FF9800; }
+.parent-page .stat .label { font-size: 12px; color: #666; margin-top: 4px; }
+.parent-page .btns { display: flex; flex-direction: column; gap: 12px; }
+.parent-page .btn-danger { background: #F44336; color: #fff; height: 50px; border-radius: 25px; font-size: 16px; border: none; width: 100%; cursor: pointer; }
+
+/* 动画 */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,152,0,0.6); } 70% { box-shadow: 0 0 0 15px rgba(255,152,0,0); } 100% { box-shadow: 0 0 0 0 rgba(255,152,0,0); } }
+@keyframes wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(20deg); } 75% { transform: rotate(-20deg); } }
+@keyframes float { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(30px); } }
+@keyframes waveAnim { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes confetti { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+
+.animate-in { animation: slideUp 0.3s ease-out; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ==================== 存储管理 ====================
+const Storage = {
+  KEY: 'mengbao_game',
+  defaultData() {
+    return {
+      character: null,
+      currentLevel: 1,
+      completed: [],
+      backpack: { candy: 0, cookie: 0, juice: 0, cake: 0 },
+      settings: { voice: true, sound: true }
+    };
+  },
+  load() {
+    try {
+      const d = localStorage.getItem(this.KEY);
+      return d ? JSON.parse(d) : this.defaultData();
+    } catch { return this.defaultData(); }
+  },
+  save(data) {
+    try { localStorage.setItem(this.KEY, JSON.stringify(data)); } catch {}
+  },
+  reset() {
+    this.save(this.defaultData());
+    return this.defaultData();
+  }
+};
+
+let game = Storage.load();
+
+// ==================== 关卡数据 ====================
+const LEVELS = [
+  { id: 1, type: 'selfcare', method: 'photo', name: '筷子小达人', emoji: '🥢', desc: '用筷子自己吃饭！', tips: '1. 拿起筷子\n2. 夹起饭菜\n3. 送到嘴里', reward: 'candy' },
+  { id: 2, type: 'literacy', method: 'char', name: '识字：人 口 手', emoji: '📖', chars: ['人','口','手'], reward: 'cookie' },
+  { id: 3, type: 'selfcare', method: 'photo', name: '鞋子穿穿好', emoji: '👟', desc: '自己穿鞋子，粘好魔术贴！', tips: '1. 把脚伸进鞋子\n2. 拉起魔术贴\n3. 粘紧粘好', reward: 'juice' },
+  { id: 4, type: 'literacy', method: 'poem', name: '古诗：咏鹅', emoji: '🦢', poem: { title: '咏鹅', author: '唐·骆宾王', lines: ['鹅鹅鹅','曲项向天歌','白毛浮绿水','红掌拨清波'] }, reward: 'cake' },
+  { id: 5, type: 'selfcare', method: 'photo', name: '衣服自己穿', emoji: '👕', desc: '自己穿好衣服！', tips: '1. 先伸头\n2. 再伸左手\n3. 最后伸右手', reward: 'candy' },
+  { id: 6, type: 'literacy', method: 'char', name: '识字：日 月 山', emoji: '📖', chars: ['日','月','山'], reward: 'cookie' },
+  { id: 7, type: 'selfcare', method: 'photo', name: '袜子配配对', emoji: '🧦', desc: '自己穿好袜子！', tips: '1. 找到两只袜子\n2. 把袜子卷好\n3. 把脚伸进去', reward: 'juice' },
+  { id: 8, type: 'literacy', method: 'poem', name: '古诗：春晓', emoji: '🌸', poem: { title: '春晓', author: '唐·孟浩然', lines: ['春眠不觉晓','处处闻啼鸟','夜来风雨声','花落知多少'] }, reward: 'cake' },
+  { id: 9, type: 'selfcare', method: 'photo', name: '被子叠叠好', emoji: '🛏️', desc: '起床后叠好小被子！', tips: '1. 把被子铺平\n2. 对折一次\n3. 再对折一次', reward: 'candy' },
+  { id: 10, type: 'literacy', method: 'char', name: '识字：水 火 土', emoji: '📖', chars: ['水','火','土'], reward: 'cookie' },
+  { id: 11, type: 'selfcare', method: 'photo', name: '玩具回家了', emoji: '🧸', desc: '把玩具收拾整齐！', tips: '1. 把积木放回盒子\n2. 把娃娃放好\n3. 把书放回书架', reward: 'juice' },
+  { id: 12, type: 'literacy', method: 'poem', name: '古诗：静夜思', emoji: '🌙', poem: { title: '静夜思', author: '唐·李白', lines: ['床前明月光','疑是地上霜','举头望明月','低头思故乡'] }, reward: 'cake' },
+  { id: 13, type: 'selfcare', method: 'photo', name: '小手洗白白', emoji: '🧼', desc: '饭前便后要洗手！', tips: '1. 打开水龙头\n2. 抹上肥皂搓搓\n3. 冲洗干净', reward: 'candy' },
+  { id: 14, type: 'literacy', method: 'char', name: '识字：大 小 上', emoji: '📖', chars: ['大','小','上'], reward: 'cookie' },
+  { id: 15, type: 'literacy', method: 'poem', name: '古诗：悯农', emoji: '🌾', poem: { title: '悯农', author: '唐·李绅', lines: ['锄禾日当午','汗滴禾下土','谁知盘中餐','粒粒皆辛苦'] }, reward: 'cake' },
+];
+
+const REWARDS = {
+  candy: { name: '糖果', emoji: '🍬' },
+  cookie: { name: '饼干', emoji: '🍪' },
+  juice: { name: '果汁', emoji: '🧃' },
+  cake: { name: '蛋糕', emoji: '🎂' }
+};
+
+// ==================== 语音管理 ====================
+const Voice = {
+  speak(text, cb) {
+    if (!game.settings.voice) { if (cb) cb(); return; }
+    if (!('speechSynthesis' in window)) { if (cb) cb(); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    u.rate = 0.9;
+    u.pitch = 1.1;
+    u.onend = () => { if (cb) cb(); };
+    u.onerror = () => { if (cb) cb(); };
+    speechSynthesis.speak(u);
+  },
+  stop() { speechSynthesis.cancel(); }
+};
+
+// ==================== 语音识别 ====================
+const SpeechRec = {
+  recognition: null,
+  init() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return false;
+    this.recognition = new SR();
+    this.recognition.lang = 'zh-CN';
+    this.recognition.continuous = false;
+    this.recognition.interimResults = false;
+    return true;
+  },
+  start(onResult, onError) {
+    if (!this.recognition && !this.init()) {
+      if (onError) onError('not_supported');
+      return;
+    }
+    this.recognition.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      const conf = e.results[0][0].confidence;
+      if (onResult) onResult(text, conf);
+    };
+    this.recognition.onerror = (e) => {
+      if (onError) onError(e.error);
+    };
+    this.recognition.onend = () => {};
+    try { this.recognition.start(); } catch(e) { if (onError) onError('start_failed'); }
+  },
+  stop() {
+    if (this.recognition) {
+      try { this.recognition.stop(); } catch {}
+    }
+  },
+  match(input, target) {
+    const clean = s => s.replace(/[，。！？、；：""''（）\s,.!?;:'"()\s]/g, '');
+    const a = clean(input), b = clean(target);
+    if (a === b) return 1;
+    if (a.includes(b) || b.includes(a)) return 0.9;
+    // 简单相似度
+    let match = 0;
+    for (let c of b) { if (a.includes(c)) match++; }
+    return b.length > 0 ? match / b.length : 0;
+  }
+};
+
+// ==================== 页面渲染 ====================
+const App = {
+  el: document.getElementById('app'),
+
+  showLoading() {
+    this.el.innerHTML = `
+      <div class="loading">
+        <div class="logo">🎮</div>
+        <h1>萌宝闯关大冒险</h1>
+        <p>小冒险家，马上出发啦~</p>
+        <div class="bar"><div class="bar-fill" id="loadBar" style="width:0%"></div></div>
+      </div>
+    `;
+    let w = 0;
+    const timer = setInterval(() => {
+      w += 20;
+      document.getElementById('loadBar').style.width = w + '%';
+      if (w >= 100) {
+        clearInterval(timer);
+        setTimeout(() => {
+          if (game.character) {
+            this.showMap();
+          } else {
+            this.showWelcome();
+          }
+        }, 300);
+      }
+    }, 200);
+  },
+
+  showWelcome() {
+    this.el.innerHTML = `
+      <div class="welcome">
+        <div class="clouds">
+          <div class="cloud">☁️</div>
+          <div class="cloud">☁️</div>
+          <div class="cloud">☁️</div>
+        </div>
+        <div class="title">
+          <h1>萌宝闯关大冒险</h1>
+          <p>培养小能手，闯关大冒险！</p>
+        </div>
+        <div class="characters">
+          <div class="char">🐲</div>
+          <div class="char">🌱</div>
+        </div>
+        <button class="btn btn-primary" onclick="App.showCharSelect()">
+          🎮 开始游戏
+        </button>
+        <div class="tips">无需下载，点开即玩</div>
+      </div>
+    `;
+    setTimeout(() => Voice.speak('欢迎来到萌宝闯关大冒险！这里有好多有趣的挑战等着你哦！点击开始，和我一起冒险吧！'), 500);
+  },
+
+  showCharSelect() {
+    let selected = null;
+    const render = () => {
+      this.el.innerHTML = `
+        <div class="character-select">
+          <div class="header header-orange">
+            <button class="back" onclick="App.showWelcome()">←</button>
+            <h2>选择你的冒险伙伴</h2>
+          </div>
+          <div class="content">
+            <h2>你想和谁一起去冒险？</h2>
+            <div class="cards">
+              <div class="card ${selected === 'nailong' ? 'selected' : ''}" onclick="selectChar('nailong')">
+                <div class="emoji">🐲</div>
+                <div class="name">奶龙小勇士</div>
+              </div>
+              <div class="card ${selected === 'plant' ? 'selected' : ''}" onclick="selectChar('plant')">
+                <div class="emoji">🌱</div>
+                <div class="name">植物小战士</div>
+              </div>
+            </div>
+            ${selected ? `
+              <button class="btn btn-primary confirm" onclick="confirmChar()">
+                🚀 出发冒险！
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    };
+
+    window.selectChar = (type) => {
+      selected = type;
+      render();
+      Voice.speak(type === 'nailong' ? '太棒了！奶龙会和你一起加油的！' : '好眼光！植物小战士可是很厉害的哦！');
+    };
+
+    window.confirmChar = () => {
+      game.character = selected;
+      Storage.save(game);
+      App.showMap();
+    };
+
+    render();
+    Voice.speak('哇！你想和谁一起去冒险呢？点击你喜欢的小伙伴吧！');
+  },
+
+  showMap() {
+    const totalRewards = Object.values(game.backpack).reduce((s, v) => s + v, 0);
+    const completedCount = game.completed.length;
+
+    let levelsHtml = '';
+    LEVELS.forEach((lv, i) => {
+      const done = game.completed.includes(lv.id);
+      const current = lv.id === game.currentLevel;
+      const locked = lv.id > game.currentLevel;
+      const typeColor = lv.type === 'selfcare' ? 'orange' : 'blue';
+
+      if (i > 0) levelsHtml += '<div class="connector"></div>';
+
+      levelsHtml += `
+        <div class="level ${locked ? 'locked' : ''} ${current ? 'current' : ''}" onclick="${!locked ? 'App.startLevel(' + lv.id + ')' : ''}">
+          <div class="dot ${done ? 'completed' : (locked ? 'gray' : typeColor)}">
+            ${done ? '⭐' : (locked ? '🔒' : lv.emoji)}
+          </div>
+          <div class="name">${lv.name}</div>
+          ${current ? '<div class="arrow">👇</div>' : ''}
+          ${done ? '<div class="star">✅</div>' : ''}
+        </div>
+      `;
+    });
+
+    this.el.innerHTML = `
+      <div class="map-page">
+        <div class="header header-orange">
+          <h2>🗺️ 冒险地图</h2>
+          <div class="badge">🎒 ${totalRewards}</div>
+        </div>
+        <div class="scroll-area">
+          <div class="path">${levelsHtml}</div>
+        </div>
+        <div class="footer">
+          <button class="btn btn-secondary btn-small" onclick="App.showBackpack()">🎒 背包</button>
+          <button class="btn btn-secondary btn-small" onclick="App.showParent()">👨‍👩‍👧 家长</button>
+        </div>
+      </div>
+    `;
+
+    // 滚动到当前关卡
+    setTimeout(() => {
+      const current = document.querySelector('.level.current');
+      if (current) current.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }, 100);
+
+    Voice.speak('看！这就是我们的冒险地图！点击闪闪发光的地方开始挑战吧！');
+  },
+
+  startLevel(id) {
+    const lv = LEVELS.find(l => l.id === id);
+    if (!lv) return;
+
+    if (lv.method === 'photo') {
+      this.showPhotoChallenge(lv);
+    } else if (lv.method === 'char') {
+      this.showCharChallenge(lv);
+    } else if (lv.method === 'poem') {
+      this.showPoemChallenge(lv);
+    }
+  },
+
+  // ==================== 拍照打卡 ====================
+  showPhotoChallenge(lv) {
+    let photoData = null;
+
+    const render = () => {
+      this.el.innerHTML = `
+        <div class="photo-page">
+          <div class="header header-orange">
+            <button class="back" onclick="App.showMap()">←</button>
+            <h2>${lv.name}</h2>
+          </div>
+          <div class="content">
+            <div class="task-info animate-in">
+              <div class="emoji">${lv.emoji}</div>
+              <h3>${lv.desc}</h3>
+              <p>${lv.tips}</p>
+            </div>
+            <div class="photo-area" id="photoArea">
+              ${photoData
+                ? `<img src="${photoData}" alt="打卡照片">`
+                : `<div class="placeholder">
+                     <div class="icon">📷</div>
+                     <p>拍下你完成任务的照片吧！</p>
+                   </div>`
+              }
+            </div>
+            <div class="actions">
+              ${photoData
+                ? `<button class="btn btn-secondary" onclick="retake()">重拍</button>
+                   <button class="btn btn-primary btn-green" onclick="submit()">✅ 确认提交</button>`
+                : `<button class="btn btn-primary" onclick="takePhoto()">📷 拍照打卡</button>`
+              }
+            </div>
+          </div>
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+        </div>
+      `;
+    };
+
+    window.takePhoto = () => {
+      const input = document.getElementById('cameraInput');
+      input.click();
+      input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 10 * 1024 * 1024) {
+          alert('照片太大啦，请重新拍一张！');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          photoData = ev.target.result;
+          render();
+          Voice.speak('照片拍好啦！看看拍得怎么样？');
+        };
+        reader.readAsDataURL(file);
+      };
+    };
+
+    window.retake = () => {
+      photoData = null;
+      render();
+    };
+
+    window.submit = () => {
+      this.completeLevel(lv);
+    };
+
+    render();
+    Voice.speak(`今天的挑战是${lv.desc}看看示范，完成后让爸爸妈妈帮你拍张照片吧！`);
+  },
+
+  // ==================== 识字认读 ====================
+  showCharChallenge(lv) {
+    let charIndex = 0;
+    let isListening = false;
+    let resultText = '';
+    let resultClass = '';
+
+    const render = () => {
+      const char = lv.chars[charIndex];
+      const pinyinMap = {
+        '人':'rén','口':'kǒu','手':'shǒu','日':'rì','月':'yuè',
+        '山':'shān','水':'shuǐ','火':'huǒ','土':'tǔ','木':'mù',
+        '大':'dà','小':'xiǎo','上':'shàng','下':'xià','左':'zuǒ'
+      };
+      const wordsMap = {
+        '人':['大人','人们'],'口':['口水','门口'],'手':['小手','手指'],
+        '日':['日出','日子'],'月':['月亮','月光'],'山':['高山','山上'],
+        '水':['喝水','水果'],'火':['火车','大火'],'土':['泥土','土地'],
+        '木':['木头','大树'],'大':['大人','大小'],'小':['小鸟','大小'],
+        '上':['上面','上学'],'下':['下面','下雨'],['左']:['左边','左右']
+      };
+
+      this.el.innerHTML = `
+        <div class="char-page">
+          <div class="header header-blue">
+            <button class="back" onclick="App.showMap()">←</button>
+            <h2>📖 跟我读汉字</h2>
+          </div>
+          <div class="content">
+            <div class="pinyin animate-in">${pinyinMap[char] || ''}</div>
+            <div class="char animate-in">${char}</div>
+            <div class="words animate-in">${(wordsMap[char] || []).join('、')}</div>
+            <div class="btns">
+              <button class="btn btn-primary btn-blue btn-icon" onclick="listenChar()">🔊</button>
+              <div class="mic-area">
+                <button class="btn btn-primary btn-icon ${isListening ? 'pulse' : ''}" onclick="readChar()" style="background:linear-gradient(135deg,#4CAF50,#388E3C)">
+                  🎤
+                </button>
+                ${isListening ? `
+                  <div class="waves">
+                    <span></span><span></span><span></span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+            <div class="result ${resultClass}">${resultText}</div>
+          </div>
+          <div class="progress">第 ${charIndex + 1} / ${lv.chars.length} 个</div>
+        </div>
+      `;
+    };
+
+    window.listenChar = () => {
+      Voice.speak(lv.chars[charIndex]);
+    };
+
+    window.readChar = () => {
+      if (isListening) return;
+      isListening = true;
+      resultText = '正在听...';
+      resultClass = '';
+      render();
+
+      Voice.speak('现在轮到你啦！大声读出来！', () => {
+        SpeechRec.start(
+          (text) => {
+            isListening = false;
+            const score = SpeechRec.match(text, lv.chars[charIndex]);
+            if (score >= 0.6) {
+              resultText = '✅ 太棒了！读得真标准！';
+              resultClass = 'success';
+              render();
+              Voice.speak('太棒了！你读得真标准！', () => {
+                charIndex++;
+                if (charIndex >= lv.chars.length) {
+                  this.completeLevel(lv);
+                } else {
+                  resultText = '';
+                  resultClass = '';
+                  render();
+                  setTimeout(() => Voice.speak(`下一个字是${lv.chars[charIndex]}`), 300);
+                }
+              });
+            } else {
+              resultText = `😅 再来一次？我听到了"${text}"`;
+              resultClass = 'fail';
+              isListening = false;
+              render();
+              Voice.speak('没关系，再来一次！你可以的！');
+            }
+          },
+          (err) => {
+            isListening = false;
+            if (err === 'not-allowed' || err === 'not_supported') {
+              resultText = '请允许使用麦克风';
+              resultClass = 'fail';
+            } else {
+              resultText = '没有听到声音，请再试一次';
+              resultClass = 'fail';
+            }
+            render();
+            Voice.speak('我没有听到你的声音，请大声一点再试一次！');
+          }
+        );
+      });
+    };
+
+    render();
+    Voice.speak(`今天我们来认识汉字宝宝！看，这个字念${lv.chars[charIndex]}，跟我一起读！`);
+  },
+
+  // ==================== 古诗朗读 ====================
+  showPoemChallenge(lv) {
+    let lineIndex = 0;
+    let isListening = false;
+    let resultText = '';
+    let resultClass = '';
+    let completedLines = [];
+
+    const render = () => {
+      let linesHtml = lv.poem.lines.map((line, i) => {
+        let cls = '';
+        if (completedLines.includes(i)) cls = 'completed';
+        else if (i === lineIndex) cls = 'current';
+        return `
+          <div class="line ${cls}">
+            <div class="txt">${line}</div>
+            ${completedLines.includes(i) ? '<div class="check">✅</div>' : ''}
+          </div>
+        `;
+      }).join('');
+
+      this.el.innerHTML = `
+        <div class="poem-page">
+          <div class="header header-blue">
+            <button class="back" onclick="App.showMap()">←</button>
+            <h2>${lv.poem.title}</h2>
+          </div>
+          <div class="content">
+            <div class="poem-title animate-in">
+              <h3>${lv.poem.title}</h3>
+              <p>${lv.poem.author}</p>
+            </div>
+            <div class="lines">${linesHtml}</div>
+            <div class="btns">
+              <button class="btn btn-primary btn-blue btn-icon" onclick="listenPoemAll()">🔊</button>
+              <div class="mic-area">
+                <button class="btn btn-primary btn-icon ${isListening ? 'pulse' : ''}" onclick="readPoemLine()" style="background:linear-gradient(135deg,#4CAF50,#388E3C)">
+                  🎤
+                </button>
+                ${isListening ? `
+                  <div class="waves">
+                    <span></span><span></span><span></span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+            <div class="result ${resultClass}">${resultText}</div>
+          </div>
+          <div class="progress">第 ${lineIndex + 1} / ${lv.poem.lines.length} 句</div>
+        </div>
+      `;
+    };
+
+    window.listenPoemAll = () => {
+      Voice.speak(`${lv.poem.title}，${lv.poem.author}。${lv.poem.lines.join('，')}`);
+    };
+
+    window.readPoemLine = () => {
+      if (isListening) return;
+      isListening = true;
+      resultText = '正在听...';
+      resultClass = '';
+      render();
+
+      const line = lv.poem.lines[lineIndex];
+      Voice.speak(`第${lineIndex + 1}句——${line}，跟我读——`, () => {
+        SpeechRec.start(
+          (text) => {
+            isListening = false;
+            const score = SpeechRec.match(text, line);
+            if (score >= 0.5) {
+              completedLines.push(lineIndex);
+              resultText = '✅ 读得太好了！';
+              resultClass = 'success';
+              render();
+              Voice.speak('读得太好了！', () => {
+                lineIndex++;
+                if (lineIndex >= lv.poem.lines.length) {
+                  this.completeLevel(lv);
+                } else {
+                  resultText = '';
+                  resultClass = '';
+                  render();
+                  setTimeout(() => Voice.speak('下一句——'), 300);
+                }
+              });
+            } else {
+              resultText = `😅 再来一次？我听到了"${text}"`;
+              resultClass = 'fail';
+              isListening = false;
+              render();
+              Voice.speak('没关系，再来一次！跟着我读——');
+            }
+          },
+          (err) => {
+            isListening = false;
+            resultText = '没有听到声音，请再试一次';
+            resultClass = 'fail';
+            render();
+            Voice.speak('我没有听到你的声音，请大声一点！');
+          }
+        );
+      });
+    };
+
+    render();
+    Voice.speak(`今天我们来学一首好听的古诗——${lv.poem.title}！${lv.poem.author}写的。听我读一句，你跟着读一句！`);
+  },
+
+  // ==================== 完成关卡 ====================
+  completeLevel(lv) {
+    if (!game.completed.includes(lv.id)) {
+      game.completed.push(lv.id);
+    }
+    if (lv.id >= game.currentLevel) {
+      game.currentLevel = lv.id + 1;
+    }
+    game.backpack[lv.reward] = (game.backpack[lv.reward] || 0) + 1;
+    Storage.save(game);
+
+    const reward = REWARDS[lv.reward];
+    this.el.innerHTML = `
+      <div class="overlay" id="rewardOverlay">
+        <div class="popup">
+          <h3>🎉 恭喜通关！</h3>
+          <div class="icon">${reward.emoji}</div>
+          <p>获得<strong>${reward.name}</strong>×1</p>
+          <button class="btn btn-primary btn-green" onclick="collectReward()">🎒 放入背包</button>
+        </div>
+      </div>
+    `;
+
+    Voice.speak(`哇！太棒了！你成功通关啦！送你一个${reward.name}！`);
+
+    window.collectReward = () => {
+      Voice.speak('收好啦！我们继续冒险吧！');
+      this.showMap();
+
+      // 检查是否可以兑换
+      const total = Object.values(game.backpack).reduce((s, v) => s + v, 0);
+      if (total >= 5 && total % 5 === 0) {
+        setTimeout(() => {
+          Voice.speak('太厉害了！你已经收集了足够多的道具！快去看看兑换卡吧！');
+        }, 2000);
+      }
+    };
+  },
+
+  // ==================== 背包 ====================
+  showBackpack() {
+    const total = Object.values(game.backpack).reduce((s, v) => s + v, 0);
+    const nextTarget = total < 5 ? 5 : total < 10 ? 10 : total < 15 ? 15 : 20;
+    const progress = Math.min(100, (total / nextTarget) * 100);
+
+    let itemsHtml = Object.entries(REWARDS).map(([key, r]) => `
+      <div class="item">
+        <div class="emoji">${r.emoji}</div>
+        <div class="count">×${game.backpack[key] || 0}</div>
+        <div class="name">${r.name}</div>
+      </div>
+    `).join('');
+
+    this.el.innerHTML = `
+      <div class="backpack-page">
+        <div class="header header-orange">
+          <button class="back" onclick="App.showMap()">←</button>
+          <h2>🎒 我的背包</h2>
+        </div>
+        <div class="content">
+          <div class="items">${itemsHtml}</div>
+          <div class="info">
+            <div class="total">共收集 <strong>${total}</strong> 个道具</div>
+            <div class="progress"><div class="progress-fill" style="width:${progress}%"></div></div>
+            <div class="tip">${total >= 20 ? '🎉 已集齐！可以生成兑换卡啦！' : `距离下一个兑换等级还差 ${nextTarget - total} 个`}</div>
+            ${total >= 5 ? '<button class="btn btn-primary btn-gold" onclick="App.showExchange()" style="margin-top:16px;width:100%">🎫 查看兑换卡</button>' : ''}
+          </div>
+        </div>
+      </div>
+    `;
+
+    Voice.speak('打开你的小背包，看看你收集了多少宝贝！');
+  },
+
+  // ==================== 兑换卡 ====================
+  showExchange() {
+    const total = Object.values(game.backpack).reduce((s, v) => s + v, 0);
+    let level = 0, reward = '';
+    if (total >= 20) { level = 4; reward = '零食大礼包'; }
+    else if (total >= 15) { level = 3; reward = '积木玩具1盒'; }
+    else if (total >= 10) { level = 2; reward = '小绘本1本'; }
+    else if (total >= 5) { level = 1; reward = '卡通贴纸1张'; }
+
+    const charEmoji = game.character === 'nailong' ? '🐲' : '🌱';
+    const charName = game.character === 'nailong' ? '奶龙小勇士' : '植物小战士';
+
+    this.el.innerHTML = `
+      <div class="exchange-page">
+        <div class="content">
+          <div class="card animate-in">
+            <div class="card-header">
+              <h3>🏆 萌宝闯关大冒险</h3>
+              <p>成就兑换卡</p>
+            </div>
+            <div class="card-body">
+              <div class="character">${charEmoji}</div>
+              <div class="stats">
+                <div class="stat">
+                  <div class="num">${game.completed.length}</div>
+                  <div class="label">通关数</div>
+                </div>
+                <div class="stat">
+                  <div class="num">${total}</div>
+                  <div class="label">道具数</div>
+                </div>
+                <div class="stat">
+                  <div class="num">Lv.${level}</div>
+                  <div class="label">兑换等级</div>
+                </div>
+              </div>
+              <div class="reward">
+                <div class="title">可兑换礼物</div>
+                <div class="gift">${reward}</div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <p>请爸爸妈妈为你兑换礼物哦！</p>
+              <div class="stamp">✅ 已认证</div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" onclick="App.showMap()" style="flex:1">🗺️ 返回地图</button>
+          </div>
+          <div class="parent-tip">
+            <p>家长您好，孩子已完成闯关挑战，请根据兑换卡内容兑现奖励，培养孩子的成就感和信任感。建议截图保存此页面。</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    Voice.speak('哇！这是属于你的成就兑换卡！快拿着这张卡去找爸爸妈妈，他们会给你准备神秘礼物哦！记得让爸爸妈妈帮你截图保存这张卡！');
+  },
+
+  // ==================== 家长中心 ====================
+  showParent() {
+    const total = Object.values(game.backpack).reduce((s, v) => s + v, 0);
+
+    this.el.innerHTML = `
+      <div class="parent-page">
+        <div class="header header-orange">
+          <button class="back" onclick="App.showMap()">←</button>
+          <h2>👨‍👩‍👧 家长中心</h2>
+        </div>
+        <div class="content">
+          <div class="section">
+            <h3>📊 闯关进度</h3>
+            <div class="stats">
+              <div class="stat">
+                <div class="num">${game.completed.length}</div>
+                <div class="label">已通关</div>
+              </div>
+              <div class="stat">
+                <div class="num">${LEVELS.length}</div>
+                <div class="label">总关卡</div>
+              </div>
+              <div class="stat">
+                <div class="num">${total}</div>
+                <div class="label">道具数</div>
+              </div>
+            </div>
+          </div>
+          <div class="section">
+            <h3>⚙️ 设置</h3>
+            <div class="btns">
+              <button class="btn btn-secondary" onclick="toggleVoice()" style="width:100%">
+                ${game.settings.voice ? '🔊 语音播报：开启' : '🔇 语音播报：关闭'}
+              </button>
+              <button class="btn btn-secondary" onclick="App.showMap()" style="width:100%">🗺️ 返回地图</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3>⚠️ 危险操作</h3>
+            <button class="btn-danger" onclick="resetGame()">重置游戏进度</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    window.toggleVoice = () => {
+      game.settings.voice = !game.settings.voice;
+      Storage.save(game);
+      this.showParent();
+      Voice.speak(game.settings.voice ? '语音播报已开启' : '语音播报已关闭');
+    };
+
+    window.resetGame = () => {
+      if (confirm('确定要重置游戏吗？这将清除所有闯关进度和收集的道具。此操作不可撤销。')) {
+        game = Storage.reset();
+        this.showWelcome();
+      }
+    };
+  }
+};
+
+// ==================== 启动 ====================
+SpeechRec.init();
+App.showLoading();
+</script>
+</body>
+</html>
